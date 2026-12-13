@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LOCAL HOLIDAY</title>
+<meta name="claude:search" content="평창 농촌 체류 프로그램을 탐색하고 신청하는 모바일 앱 데모. 일자리, 숙소, 즐길거리 탐색과 관리자 대시보드가 있다. 로컬홀리데이, 워케이션, 농촌 일손 앱.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--f:#244C3A;--d:#18392D;--bg:#F7F5EF;--be:#EAE4D7;--y:#D9AE58;--m:#DCE8E0;--c:#292D29;--card:#fff;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--f:#8FC3A6;--d:#CBE6D6;--bg:#151A17;--be:#2C332E;--m:#23372C;--c:#E8ECE8;--card:#1F2621;--on:#122018}}
+:root[data-theme=dark]{color-scheme:dark;--f:#8FC3A6;--d:#CBE6D6;--bg:#151A17;--be:#2C332E;--m:#23372C;--c:#E8ECE8;--card:#1F2621;--on:#122018}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--be);color:var(--c);font:14px/1.6 Pretendard,"Noto Sans KR",sans-serif;display:flex;justify-content:center;align-items:center}
+#app{width:100%;max-width:430px;height:100%;background:var(--bg);position:relative;display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:500px){#app{height:calc(100% - 24px);border:8px solid #222;border-radius:44px}}
+@media(max-width:499px){#st{display:none}}
+#st{display:flex;justify-content:space-between;padding:6px 24px;font-size:12px;font-weight:700}
+header,nav{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+nav{background:var(--card);padding:6px;border-top:1px solid var(--be)}
+nav button{flex:1;background:none;font-size:11px;opacity:.5;padding:4px}nav button.on{opacity:1;color:var(--f);font-weight:800}nav svg{display:block;margin:auto}
+main{flex:1;overflow-y:auto;padding:4px 16px 28px}
+button,input,select,textarea{font:inherit;color:inherit;border:0;cursor:pointer}
+button:active{transform:scale(.97)}:focus-visible{outline:2px solid var(--y)}
+input,select,textarea{width:100%;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--be);cursor:auto}
+label{display:block;font-weight:700;margin:12px 0 4px}
+h1{font-size:23px;line-height:1.4;color:var(--d);font-weight:800}h2{font-size:17px;color:var(--d);margin:22px 0 10px}
+small{opacity:.7}
+.card{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px;box-shadow:0 3px 14px #0000000d;display:block;width:100%;text-align:left}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1;min-width:0}
+.th{width:72px;height:72px;border-radius:18px;flex:none}.hero{width:100%;display:block;border-radius:22px}
+.sc{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none}.sc>*{flex:none}
+.chip{padding:6px 13px;border-radius:99px;background:var(--card);border:1px solid var(--be)}.chip.on{background:var(--f);color:var(--on)}
+.tag{display:inline-block;padding:1px 8px;border-radius:8px;background:var(--m);font-size:12px;font-weight:700}.pay{background:var(--y);color:#292D29}
+.btn{background:var(--f);color:var(--on);padding:13px;border-radius:16px;font-weight:700;width:100%;margin-top:12px}.alt{background:var(--be);color:var(--c)}
+.mini{padding:6px 11px;border-radius:10px;background:var(--be)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.big{font-size:24px;font-weight:800;color:var(--d)}
+#ov,#sh{position:absolute;inset:0;display:none}
+#ov{background:var(--bg);flex-direction:column;z-index:2}
+#sh{background:#0007;z-index:3;align-items:flex-end}
+#sh>div{background:var(--bg);width:100%;max-height:88%;overflow-y:auto;border-radius:26px 26px 0 0;padding:20px;animation:up .25s}
+@keyframes up{from{transform:translateY(60px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#toast{position:absolute;bottom:80px;left:20px;right:20px;background:#292D29;color:#fff;padding:12px;border-radius:14px;text-align:center;z-index:4;display:none}
+</style></head><body>
+<div id="app">
+<div id="st"><span>9:41</span><span>5G ▮▮▮</span></div>
+<header><b style="color:var(--d);font-size:15px">⛰ LOCAL HOLIDAY</b><div class="row"><button class="mini" id="mode" data-a="mode"></button><button class="mini" data-a="noti" aria-label="알림">🔔</button></div></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div id="ov"></div><div id="sh"><div id="sheet"></div></div><div id="toast" role="status"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),won=n=>n.toLocaleString()+'원',man=n=>(n/10000)+'만 원';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CROPS={apple:'사과',potato:'감자',buckwheat:'메밀',cabbage:'배추',strawberry:'딸기',corn:'옥수수',greens:'산나물',herb:'허브'};
+const ICON={
+apple:'<circle cx="50" cy="56" r="20" fill="#D9604C"/><path d="M50 38q0-10 8-13" stroke="#5b4030" stroke-width="3" fill="none"/><ellipse cx="62" cy="33" rx="9" ry="5" fill="#4f8a5b"/>',
+potato:'<ellipse cx="50" cy="58" rx="26" ry="19" fill="#C99A5B"/><path d="M38 52h2M58 64h2M60 50h2" stroke="#7a5530" stroke-width="4" stroke-linecap="round"/>',
+buckwheat:'<path d="M50 80V45M50 65L32 46M50 62l18-18" stroke="#4f8a5b" stroke-width="3"/><g fill="#fff" stroke="#D9AE58" stroke-width="3"><circle cx="50" cy="39" r="9"/><circle cx="31" cy="44" r="7"/><circle cx="69" cy="43" r="7"/></g>',
+cabbage:'<circle cx="50" cy="57" r="24" fill="#8DBB6A"/><path d="M50 80q-25-18-10-40M50 80q25-18 10-40M50 80V40" stroke="#E8F3D6" stroke-width="3" fill="none"/>',
+strawberry:'<path d="M28 46q22-14 44 0q-4 28-22 36q-18-8-22-36" fill="#E15B64"/><path d="M36 41l14 8 14-8-14-6z" fill="#4f8a5b"/><path d="M40 58h1M58 57h1M49 69h1" stroke="#ffe9a8" stroke-width="4" stroke-linecap="round"/>',
+corn:'<ellipse cx="50" cy="52" rx="14" ry="28" fill="#EFC34A"/><path d="M50 84Q22 74 30 42q8 26 20 32q12-6 20-32q8 32-20 42" fill="#4f8a5b"/>',
+greens:'<path d="M50 82Q20 66 27 36q24 10 23 46q-1-36 23-46q7 30-23 46" fill="#4f8a5b"/>',
+herb:'<path d="M38 82l6-38M52 82V36M66 82l-6-38" stroke="#4f8a5b" stroke-width="3"/><g stroke="#9C7BC0" stroke-width="9" stroke-linecap="round"><path d="M44 42l1-12M52 34V22M60 42l-1-12"/></g>'};
+const art=c=>`<svg class="th" viewBox="0 0 100 100" aria-label="${CROPS[c]}"><rect width="100" height="100" fill="#DCE8E0"/><path d="M0 75q50-18 100 0v25H0" fill="#c4d8c9"/>${ICON[c]}</svg>`;
+const VILLAGE=`<svg class="hero" viewBox="0 0 360 160" aria-label="평창 산골 마을"><rect width="360" height="160" fill="#DCE8E0"/><circle cx="305" cy="35" r="18" fill="#D9AE58"/><path d="M0 115L80 35l60 65 55-55 90 80 75-50v85H0" fill="#5e8a70"/><path d="M0 120q100-30 190 0t170-5v45H0" fill="#244C3A"/><g fill="#F7F5EF"><path d="M60 110h40v28H60zM125 118h30v22h-30z"/></g><path d="M54 112l26-22 26 22zM120 120l20-17 20 17z" fill="#c8684a"/><path d="M75 122h10v16H75z" fill="#18392D"/><g fill="#D9AE58"><path d="M230 120h32v18h-32zM250 106h18v20h-18z"/></g><g fill="#292D29"><circle cx="236" cy="141" r="8"/><circle cx="264" cy="138" r="12"/></g></svg>`;
+// id, 읍면, 제목, 작물, 총일수, 일급, 잔여, 정원, 업무, 숙소, 체험
+const P=[
+[1,'대화면','고랭지 꿀사과 수확 & 선별','apple',3,140000,4,8,'사과 따기, 크기·흠집 선별, 상자 담기','농가 민박','사과 쿠킹클래스'],
+[2,'대화면','햇감자 캐기 & 마을 새참 파티','potato',2,135000,6,10,'감자 캐기, 선별, 포대 옮기기','마을회관 셰어하우스','마을 새참 파티'],
+[3,'봉평면','메밀밭 관리 & 봉평 로컬푸드 투어','buckwheat',3,140000,3,6,'메밀밭 제초, 배수로 정리','로컬 게스트하우스','막국수·메밀전 투어'],
+[4,'진부면','고랭지 배추 수확 & 산채 비빔밥 체험','cabbage',4,150000,5,12,'배추 수확, 겉잎 정리, 상차 보조','마을회관 셰어하우스','산채 비빔밥 만들기'],
+[5,'평창읍','스마트팜 딸기 수확 & 패키징','strawberry',2,130000,2,5,'딸기 수확, 선별, 포장','로컬 게스트하우스','딸기청 만들기'],
+[6,'대화면','찰옥수수 수확 & 별밤 캠프파이어','corn',3,140000,5,10,'옥수수 따기, 껍질 손질, 포장','농가 민박','별밤 캠프파이어'],
+[7,'진부면','곤드레·산나물 채취 & 건조 보조','greens',1,135000,7,8,'산나물 채취, 다듬기, 건조대 정리','숙박 미제공','곤드레밥 새참'],
+[8,'봉평면','허브농원 가꾸기 & 아로마 체험','herb',2,130000,0,6,'허브 가지치기, 물주기, 수확','농가 민박','아로마 오일 만들기']
+].map(a=>({id:a[0],area:a[1],title:a[2],crop:a[3],days:a[4],pay:a[5],left:a[6],cap:a[7],work:a[8],house:a[9],play:a[10],stay:a[4]>1,open:true}));
+let S={p:P,a:[],fav:[]},V={tab:'home',admin:false,seg:'work',q:'',area:'전체',dur:0,crop:'',cur:0,dt:'work'};
+try{const x=JSON.parse(localStorage.lh1);if(x.p&&x.a&&x.fav)S=x}catch(e){}
+const save=()=>{try{localStorage.lh1=JSON.stringify(S)}catch(e){}};
+const get=id=>S.p.find(p=>p.id==id),held=a=>['신청 접수','검토 중','참여 확정'].includes(a.status);
+const left=p=>Math.max(0,p.left-S.a.filter(a=>a.pid==p.id&&held(a)).reduce((s,a)=>s+a.n,0));
+const wd=p=>Math.max(1,p.days-1),dur=p=>p.days==1?'당일':`${p.days-1}박 ${p.days}일`;
+const state=p=>!p.open?'마감':left(p)?`잔여 ${left(p)}명`:'대기 신청 가능';
+const card=p=>`<button class="card row" data-a="open" data-v="${p.id}">${art(p.crop)}<span class="grow"><small>${p.area}, ${dur(p)}</small><br><b>${esc(p.title)}</b><br><span class="tag pay">1일 ${man(p.pay)}</span> <span class="tag">${state(p)}</span><br><small>총 예상 ${man(p.pay*wd(p))}${p.stay?' · 숙박 포함':''}</small></span></button>`;
+const chips=(a,cur,list)=>`<div class="sc">${list.map(([v,t])=>`<button class="chip ${v==cur?'on':''}" data-a="${a}" data-v="${v}">${t}</button>`).join('')}</div>`;
+const demo='<p style="margin-top:16px;text-align:center"><small>모든 프로그램은 UI 시연용 가상 데이터입니다.</small></p>';
+function list(){const r=S.p.filter(p=>(V.area=='전체'||p.area==V.area)&&(!V.dur||(V.dur==4?p.days>=4:p.days==V.dur))&&(!V.crop||p.crop==V.crop)&&(p.title+p.area+CROPS[p.crop]).includes(V.q.trim()));return r.map(card).join('')||'<div class="card">조건에 맞는 프로그램이 없어요. 필터를 바꿔보세요.</div>'}
+const badge=s=>`<span class="tag ${s=='참여 확정'?'pay':''}">${s}</span>`;
+const VIEW={
+home:()=>`<h1>이번 휴일은 조금 다르게,<br>평창에서 살아보기</h1><p><small>일하는 하루가 여행이 되고, 머무는 시간이 지역의 내일이 됩니다.</small></p><div style="margin-top:12px">${VILLAGE}</div>
+<h2>예상 수익 계산기</h2><div class="card"><select id="calc" aria-label="근무 일수">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n==3?'selected':''}>${n}일 일하면</option>`).join('')}</select><div class="big" id="sum">42만 원</div><small>1일 14만 원 기준, 숙박 포함 프로그램은 숙박 무료</small></div>
+<h2>평창에서 보내는 하루</h2><div class="grid" style="grid-template-columns:1fr 1fr 1fr">${[['work','🌾','WORK','일하기'],['stay','🏡','STAY','머물기'],['play','🔥','PLAY','즐기기']].map(x=>`<button class="card" style="background:var(--m);text-align:center" data-a="go" data-v="${x[0]}"><div class="big">${x[1]}</div><b>${x[2]}</b><br><small>${x[3]}</small></button>`).join('')}</div>
+<h2>추천 체류 프로그램</h2><div class="sc">${S.p.filter(p=>p.open&&left(p)).slice(0,5).map(p=>`<div style="width:300px">${card(p)}</div>`).join('')}</div>${demo}`,
+explore:()=>`<input id="q" placeholder="지역, 작물, 프로그램 검색" value="${esc(V.q)}">${chips('area',V.area,['전체','대화면','봉평면','진부면','평창읍'].map(x=>[x,x]))}${chips('dur',V.dur,[[0,'모든 기간'],[1,'당일'],[2,'1박2일'],[3,'2박3일'],[4,'3박4일+']])}${chips('crop',V.crop,[['','모든 작물'],...Object.entries(CROPS)])}<div id="list" style="margin-top:8px">${list()}</div>${demo}`,
+lounge:()=>`<div class="grid" style="grid-template-columns:1fr 1fr 1fr">${[['work','WORK 일자리'],['stay','STAY 숙소'],['play','PLAY 즐길거리']].map(x=>`<button class="chip ${V.seg==x[0]?'on':''}" data-a="seg" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><br>${S.p.filter(p=>V.seg!='stay'||p.stay).map(p=>`<button class="card row" data-a="open" data-v="${p.id}" data-t="${V.seg}">${art(p.crop)}<span class="grow"><b>${esc(V.seg=='work'?p.work:V.seg=='stay'?p.house:p.play)}</b><br><small>${p.area}<br>연계: ${esc(p.title)}</small></span></button>`).join('')}`,
+my:()=>`<div class="card row"><div class="big">🧑‍🌾</div><div><b>${esc(S.a.at(-1)?.name||'청년 참가자')}</b><br><small>평창 체류를 준비 중</small></div></div><div class="grid" style="grid-template-columns:repeat(4,1fr)">${['신청 접수','검토 중','참여 확정','대기'].map(s=>`<div class="card" style="text-align:center;padding:8px"><div class="big">${S.a.filter(a=>a.status==s).length}</div><small>${s}</small></div>`).join('')}</div><h2>신청 내역</h2>${S.a.map(a=>`<button class="card" data-a="app" data-v="${a.id}">${badge(a.status)}<br><b>${esc(get(a.pid)?.title||'삭제된 프로그램')}</b><br><small>${a.date}부터, ${a.n}명</small></button>`).join('')||'<div class="card">아직 신청이 없어요. 탐색 탭에서 골라보세요.</div>'}<h2>찜한 프로그램</h2>${S.p.filter(p=>S.fav.includes(p.id)).map(card).join('')||'<div class="card">상세 화면에서 ♡를 눌러 담아보세요.</div>'}`,
+admin:()=>`<h1>관리자 대시보드</h1><div class="grid" style="margin-top:10px">${[['전체 프로그램',S.p.length],['모집 중',S.p.filter(p=>p.open).length],['총 신청자',S.a.filter(a=>a.status!='신청 취소').reduce((s,a)=>s+a.n,0)],['확정 인원',S.a.filter(a=>a.status=='참여 확정').reduce((s,a)=>s+a.n,0)]].map(x=>`<div class="card">${x[0]}<div class="big">${x[1]}</div></div>`).join('')}</div><h2>신청자 관리</h2>${S.a.map(a=>`<div class="card"><b>${esc(a.name)}</b> ${a.n}명, ${a.phone}<br><small>${esc(get(a.pid)?.title||'삭제된 프로그램')}, ${a.date}, ${a.stay?'숙박':'출퇴근'}<br>${esc(a.why)}</small><select data-id="${a.id}" class="stat" aria-label="상태">${['신청 접수','검토 중','참여 확정','대기','신청 취소'].map(s=>`<option ${s==a.status?'selected':''}>${s}</option>`).join('')}</select></div>`).join('')||'<div class="card">접수된 신청이 없어요.</div>'}<h2>프로그램 관리</h2><button class="btn" data-a="edit" data-v="0" style="margin:0 0 10px">새 프로그램 등록</button>${S.p.map(p=>`<div class="card"><b>${esc(p.title)}</b><br><small>${p.area}, ${man(p.pay)}, ${state(p)}</small><div class="row" style="margin-top:8px"><button class="mini" data-a="toggle" data-v="${p.id}">${p.open?'모집 중':'마감'}</button><button class="mini" data-a="edit" data-v="${p.id}">수정</button><button class="mini" data-a="del" data-v="${p.id}">삭제</button></div></div>`).join('')}`};
+const TABS=[['home','홈','M3 11l9-8 9 8v10H3z'],['explore','탐색','M10 3a7 7 0 100 14 7 7 0 000-14zm5 12l6 6'],['lounge','W·S·P','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],['my','마이','M12 3a4 4 0 100 8 4 4 0 000-8zM4 21q8-12 16 0'],['admin','관리자','M4 20V10M10 20V4M16 20v-7M21 20H2']];
+function render(top){$('#main').innerHTML=VIEW[V.tab]();if(top)$('#main').scrollTop=0;
+$('#nav').innerHTML=TABS.map(t=>`<button class="${V.tab==t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${t[2]}"/></svg>${t[1]}</button>`).join('');
+$('#mode').textContent=V.tab=='admin'?'청년 모드':'관리자 모드'}
+function detail(){const p=get(V.cur),o=$('#ov');if(!p)return o.style.display='none';
+const sec=(t,b)=>`<div class="card"><b>${t}</b><br>${b}</div>`;
+const body={work:sec('업무 내용',esc(p.work))+sec('근무 시간과 일급',`08:00~17:00 (휴게 1시간), 1일 ${won(p.pay)}`)+sec('장소와 난이도',`평창군 ${p.area} 협력 농가, 난이도 ${p.pay>=150000?'상':p.pay>=140000?'중':'하'}`)+sec('모집 인원',`총 ${p.cap}명, ${state(p)}`)+sec('준비물','긴 옷, 작업화, 모자, 개인 물병 (장갑 제공)')+sec('안전 수칙','작업 전 안전교육 참여, 2시간마다 휴식, 농기계 임의 조작 금지, 이상 증상은 즉시 알리기'),
+stay:p.stay?sec('🏡 '+esc(p.house),`2~4인실, ${p.days-1}박`)+sec('편의시설','Wi-Fi, 세탁기, 공용 주방, 온수')+sec('작업장까지','도보 10분 또는 차량 3분'):sec('숙박 미포함','출퇴근 또는 자차 이용 프로그램입니다.'),
+play:sec(esc(p.play),`약 2시간, ${p.area}, 무료 제공`)+sec('마을 산책',`약 1시간, ${p.area} 일대, 무료 제공`)+sec('평창 자연 명소 탐방','약 3시간, 선택 참가비 1만 원')+sec('청년 교류 모임','저녁 1시간 30분, 공용 공간, 무료 제공'),
+time:Array.from({length:p.days},(_,i)=>sec('DAY '+(i+1),i==p.days-1&&p.days>1?'09:00 마을 산책<br>11:00 정리와 인사<br>12:00 해산':`${i?'07:00 아침':'07:30 집결·안전교육'}<br>08:00 작업 (12시 새참·점심)<br>17:00 작업 종료${p.stay?`<br>19:00 ${esc(p.play)}`:''}`)).join('')}[V.dt];
+o.innerHTML=`<header><button class="mini" data-a="close">← 뒤로</button><button class="mini" data-a="fav">${S.fav.includes(p.id)?'♥ 찜함':'♡ 찜하기'}</button></header><main><div class="row">${art(p.crop)}<h1 style="font-size:19px">${esc(p.title)}</h1></div><div class="card" style="margin-top:12px"><span class="big">${man(p.pay)}</span> /일, 총 ${man(p.pay*wd(p))}<br><small>${dur(p)}, ${p.stay?'숙박 포함':'숙박 미포함'}, ${state(p)}</small></div>${chips('dt',V.dt,[['work','WORK'],['stay','STAY'],['play','PLAY'],['time','타임테이블']])}<br>${body}</main><div style="padding:0 16px 14px"><button class="btn" data-a="apply" ${p.open?'':'disabled style="opacity:.4"'}>${!p.open?'모집 마감':left(p)?'참여 신청하기':'대기 신청하기'}</button></div>`;o.style.display='flex'}
+const sheet=h=>{$('#sheet').innerHTML=h+'<button class="btn alt" data-a="x">닫기</button>';$('#sh').style.display='flex'},hide=()=>$('#sh').style.display='none';
+let tm;const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tm);tm=setTimeout(()=>t.style.display='none',2500)};
+const done=m=>{save();hide();render();if($('#ov').style.display=='flex')detail();toast(m)};
+const field=(id,t,v='',type='text')=>`<label for="${id}">${t}</label><input id="${id}" type="${type}" value="${esc(v)}">`;
+const opts=(id,t,l,v)=>`<label for="${id}">${t}</label><select id="${id}">${l.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${b}</option>`).join('')}</select>`;
+const val=id=>$('#'+id).value.trim();
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const A={
+tab:v=>{V.tab=v;render(1)},mode:()=>A.tab(V.tab=='admin'?'home':'admin'),
+go:v=>{V.seg=v;A.tab('lounge')},seg:v=>{V.seg=v;render()},
+area:v=>{V.area=v;render()},dur:v=>{V.dur=+v;render()},crop:v=>{V.crop=v;render()},
+open:(v,el)=>{V.cur=v;V.dt=el.dataset.t||'work';detail()},dt:v=>{V.dt=v;detail()},
+close:()=>{$('#ov').style.display='none';render()},x:hide,
+fav:()=>{const id=+V.cur;S.fav=S.fav.includes(id)?S.fav.filter(i=>i!=id):[...S.fav,id];save();detail()},
+noti:()=>sheet('<h2>알림</h2>'+(S.a.map(a=>`<div class="card">${esc(get(a.pid)?.title||'삭제된 프로그램')}<br>${badge(a.status)}</div>`).join('')||'<p>새 알림이 없어요.</p>')),
+apply:()=>{const p=get(V.cur);if(S.a.some(a=>a.pid==p.id&&a.status!='신청 취소'))return toast('이미 신청한 프로그램이에요');
+sheet(`<h2>${left(p)?'참여':'대기'} 신청</h2>${opts('n','인원',[1,2,3,4].map(n=>[n,n+'명']),1)}${field('date','희망 시작일','','date')}${field('name','이름')}${field('phone','연락처','','tel')}${opts('stay','숙박',p.stay?[[1,'숙박 포함'],[0,'출퇴근·자차 이용']]:[[0,'출퇴근·자차 이용']],p.stay?1:0)}<label for="why">참여 동기</label><textarea id="why" rows="3"></textarea><button class="btn" data-a="send">신청하기</button>`);$('#date').min=today()},
+send:()=>{const p=get(V.cur),n=+val('n'),l=left(p),o={id:Date.now(),pid:p.id,n,date:val('date'),name:val('name'),phone:val('phone'),stay:+val('stay'),why:val('why'),status:l?'신청 접수':'대기',ck:[]};
+if(!o.date||o.date<today())return toast('오늘 이후 날짜를 골라주세요');if(!o.name)return toast('이름을 입력해주세요');if(!/^01\d-\d{3,4}-\d{4}$/.test(o.phone))return toast('휴대전화 번호를 확인해주세요');if(!o.why)return toast('참여 동기를 입력해주세요');if(l&&n>l)return toast(`남은 자리는 ${l}명이에요`);
+S.a.push(o);done(l?'신청이 접수됐어요':'대기 신청이 접수됐어요')},
+app:v=>{const a=S.a.find(a=>a.id==v),p=get(a.pid);V.app=a.id;sheet(`<h2>${esc(p?.title||'삭제된 프로그램')}</h2>${badge(a.status)}<p>${a.date}부터 ${p?dur(p):''}, ${a.n}명, ${a.stay?'숙박':'출퇴근'}</p><label>준비물 체크리스트</label>${['긴 옷','작업화','모자','물병','신분증'].map((x,i)=>`<label class="row"><input type="checkbox" class="ck" data-i="${i}" style="width:20px" ${a.ck[i]?'checked':''}>${x}</label>`).join('')}${a.status!='신청 취소'?'<button class="btn" data-a="ask">신청 취소</button>':''}`)},
+ask:()=>sheet('<h2>신청을 취소할까요?</h2><p>잡아둔 자리가 다시 열려요.</p><button class="btn" data-a="cancel">신청 취소하기</button>'),
+cancel:()=>{S.a.find(a=>a.id==V.app).status='신청 취소';done('신청을 취소했어요')},
+toggle:v=>{const p=get(v);p.open=!p.open;done(p.open?'모집을 열었어요':'모집을 마감했어요')},
+del:v=>{V.del=v;sheet(`<h2>프로그램을 삭제할까요?</h2><p>${esc(get(v).title)}</p><button class="btn" data-a="delok">삭제하기</button>`)},
+delok:()=>{S.p=S.p.filter(p=>p.id!=V.del);done('삭제했어요')},
+edit:v=>{V.ed=+v;const p=get(v)||{title:'',crop:'apple',area:'대화면',days:2,pay:140000,left:5};sheet(`<h2>${V.ed?'프로그램 수정':'새 프로그램'}</h2>${field('t','제목',p.title)}${opts('cr','작물 아이콘',Object.entries(CROPS),p.crop)}${opts('ar','지역',['대화면','봉평면','진부면','평창읍'].map(x=>[x,x]),p.area)}${opts('dy','기간',[[1,'당일'],[2,'1박2일'],[3,'2박3일'],[4,'3박4일']],p.days)}${field('py','일급 (원)',p.pay,'number')}${field('lf','모집 인원',V.ed?p.cap:p.left,'number')}<button class="btn" data-a="savep">저장</button>`)},
+savep:()=>{const old=get(V.ed),cap=+val('lf'),pay=+val('py'),days=+val('dy');if(!val('t'))return toast('제목을 입력해주세요');if(pay<130000||pay>150000)return toast('일급은 13만~15만 원으로 입력해주세요');if(!Number.isInteger(cap)||cap<1)return toast('모집 인원은 1명 이상이어야 해요');
+const d={title:val('t'),crop:val('cr'),area:val('ar'),days,pay,cap,stay:days>1,left:old?Math.max(0,old.left+cap-old.cap):cap};
+if(old)Object.assign(old,d);else S.p.push({...d,id:Date.now(),open:true,work:CROPS[d.crop]+' 농작업 보조',house:days>1?'농가 민박':'숙박 미제공',play:'농촌 새참 체험'});done('저장했어요')}};
+document.addEventListener('click',e=>{if(e.target.id=='sh')return hide();const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='q'){V.q=t.value;$('#list').innerHTML=list()}if(t.id=='phone'){const d=t.value.replace(/\D/g,'').slice(0,11);t.value=d.length<4?d:d.length<8?d.slice(0,3)+'-'+d.slice(3):d.slice(0,3)+'-'+d.slice(3,d.length-4)+'-'+d.slice(-4)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='calc')$('#sum').textContent=man(t.value*140000);
+if(t.className=='ck'){S.a.find(a=>a.id==V.app).ck[t.dataset.i]=t.checked;save()}
+if(t.className=='stat'){const a=S.a.find(a=>a.id==t.dataset.id),p=get(a.pid),next={...a,status:t.value};if(p&&held(next)&&!held(a)&&a.n>left(p)){render();return toast('잔여 인원이 부족해요')}a.status=t.value;done('상태를 바꿨어요')}});
+render();
+</script></body></html>
